@@ -44,8 +44,11 @@ const HEALTH_CLAIMS_DIR = path.join(__dirname, "health-claims", "dist", "client"
 const holders = require("./data/mock-policy-holders.json");
 const stores = require("./server/auth-store");
 const remoteAuth = hosted || process.env.AUTH_STORE === "supabase";
-const store = remoteAuth ? stores.remote : stores.local(path.join(__dirname, "data"));
-const authReady = !remoteAuth || Boolean(process.env.SESSION_SECRET?.length >= 32 && supabase.isSupabaseConfigured());
+const useBlob = hosted && !supabase.isSupabaseConfigured() &&
+  process.env.BLOB_READ_WRITE_TOKEN && /^[a-f0-9]{64}$/i.test(process.env.AUTH_BLOB_KEY || "");
+const store = useBlob ? require("./server/blob-auth")(process.env.AUTH_BLOB_KEY)
+  : remoteAuth ? stores.remote : stores.local(path.join(__dirname, "data"));
+const authReady = !remoteAuth || Boolean(process.env.SESSION_SECRET?.length >= 32 && (useBlob || supabase.isSupabaseConfigured()));
 const syncHealth = supabase.isSupabaseConfigured() && (!remoteAuth || process.env.SYNC_HEALTH === "true");
 
 const SESSION_COOKIE_NAME = "queueless_sid";
@@ -354,7 +357,7 @@ async function handleApi(req, res, pathname) {
   }
 
   if (!authReady && pathname !== "/api/claims") {
-    return sendJson(res, 503, { error: "Configure Supabase and SESSION_SECRET to enable authentication." });
+    return sendJson(res, 503, { error: "Configure private authentication storage and SESSION_SECRET to enable authentication." });
   }
 
   if (req.method === "GET" && pathname === "/api/auth/session") {

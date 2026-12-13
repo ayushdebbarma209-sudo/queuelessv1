@@ -4,9 +4,9 @@ Queueless is a family health demo with a Node.js API and a React insurance porta
 
 ## Deploy a demo to Vercel
 
-1. Create a Supabase project and run [database/auth.sql](database/auth.sql) in its SQL editor. It creates two tables for Queueless accounts and sessions. Existing local JSON accounts stay on your machine.
+1. For private Vercel Blob authentication, connect a private store to the project, set a production-only sensitive `AUTH_BLOB_KEY` using `openssl rand -hex 32`, and use the generated `BLOB_READ_WRITE_TOKEN`. Keep the key stable. It derives account identifiers and encrypts records. Losing or replacing it makes existing accounts inaccessible. Set the phone client ID and session secret below and omit Supabase variables. Alternatively, create a Supabase project and run [database/auth.sql](database/auth.sql) in its SQL editor. It creates two tables for Queueless accounts and sessions. Existing local JSON accounts stay on your machine.
 2. Import the repository root into Vercel. Use the Other preset and Node.js 24. [vercel.json](vercel.json) sets the install command, build, output directory and API routes.
-3. Set the four variables below for each deployment environment. Use separate Supabase projects and secrets for previews and production.
+3. For Supabase, set the four variables below for each deployment environment. Use separate Supabase projects and secrets for previews and production.
 4. Configure the deployed domain in Phone.email and deploy. Redeploy after changing environment variables.
 5. Check `/api/health` for `authReady: true` and `/api/config` for `phoneEmailConfigured: true`. These flags check configuration only. Verify the database and phone integration by signing in, setting an MPIN, reloading, opening Insurance at `/health-claims/`, signing out and signing in again.
 
@@ -17,13 +17,14 @@ Queueless is a family health demo with a Node.js API and a React insurance porta
 | `NEXT_PUBLIC_SUPABASE_URL` | Supabase project URL |
 | `SUPABASE_SERVICE_ROLE_KEY` | Server-only service role key. Keep this out of browser code and Git |
 
-The Vercel function uses Supabase for authentication. Missing storage credentials or a short session secret disable sign-in. Optional household and vault syncing requires the separate tables and storage bucket referenced in [server/supabase-client.js](server/supabase-client.js). Leave `SYNC_HEALTH` unset on a fresh project. The auth migration covers only authentication.
+Supabase takes precedence when configured. Missing storage credentials or a short session secret disable sign-in. Optional household and vault syncing requires the separate tables and storage bucket referenced in [server/supabase-client.js](server/supabase-client.js). Leave `SYNC_HEALTH` unset on a fresh project. The auth migration covers only authentication.
 
 ## Local development
 
 From the repository root, use Node.js 24 and npm. Copy [.env.example](.env.example) to `.env` only if you do not already have one. Set the phone client ID and session secret. Existing shell variables take precedence over `.env.local` and `.env`.
 
 ```sh
+npm ci
 npm ci --prefix health-claims
 npm run build
 npm test

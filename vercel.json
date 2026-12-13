@@ -1,7 +1,7 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
-  "installCommand": "npm ci --prefix health-claims",
+  "installCommand": "npm ci && npm ci --prefix health-claims",
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "rewrites": [
